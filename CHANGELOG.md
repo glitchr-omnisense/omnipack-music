@@ -13,7 +13,8 @@
   navigation of @glitchr/flowjs, above its curtain: it keeps playing from page to page. Every move between the two,
   the growth included, is one animation from where it was to where it goes; the frame fades in over its poster once
   the platform's player has drawn itself. Floating, a strip above the frame holds its title, a return button (back to
-  its poster, where it lands again) and its cross. New message `@music.video.return` (en, fr, de).
+  its poster, where it lands again) and its cross, in the host's colours (`--music-film-strip-bg`,
+  `--music-film-strip-fg`; dark by default). New message `@music.video.return` (en, fr, de).
 
 ## 3.0.0
 
