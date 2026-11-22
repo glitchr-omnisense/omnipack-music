@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0 - unreleased
+
+- A platform's film asks for the platforms' players where it is: the first play, while they are off, lays a notice over
+  its poster - who plays it, that its player sets its own cookies - with **Play**, which turns them on
+  (omnipack/consent 2.2's `Consent.grant()`) and plays, and **Cookie settings**, which opens the panel. Escape or the
+  film's cross puts the notice away. Without omnipack/consent 2.2 the panel opens, as before. New messages
+  `@music.video.consent_notice`, `consent_play`, `consent_settings` (en, fr, de).
+
 ## 3.0.0
 
 The bundle presumes no sister omnipack: omnipack/video, a track's films, is suggested.

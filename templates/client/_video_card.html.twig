@@ -18,6 +18,19 @@
         <button type="button" class="music-poster-play" data-music-film-play aria-label="{{ '@music.video.play'|trans({title: video.title}) }}"{% if platform %} title="{{ (platform == 'youtube' ? '@music.video.consent_youtube' : '@music.video.consent_vimeo')|trans }}"{% endif %}><i class="fa-solid fa-play" aria-hidden="true"></i></button>
         {% if video.duration %}<span class="music-poster-duration">{{ video.duration|music_duration }}</span>{% endif %}
         <button type="button" class="music-poster-close" data-music-film-close aria-label="{{ '@music.video.close'|trans }}" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        {% if platform %}
+        {#- Shown over the poster on the first play while the platforms' players are off (player.js): why the film
+            asks, and the yes for them there, without the cookie panel. -#}
+        <template data-music-film-consent>
+            <div class="music-poster-consent" role="group" aria-label="{{ '@music.consent.label'|trans }}">
+                <p>{{ '@music.video.consent_notice'|trans({platform: platform == 'youtube' ? 'YouTube' : (platform == 'vimeo' ? 'Vimeo' : platform|capitalize)}) }}</p>
+                <div class="music-poster-consent-actions">
+                    <button type="button" class="music-poster-consent-play" data-music-film-allow><i class="fa-solid fa-play" aria-hidden="true"></i> {{ '@music.video.consent_play'|trans }}</button>
+                    <button type="button" class="music-poster-consent-settings" data-music-film-settings>{{ '@music.video.consent_settings'|trans }}</button>
+                </div>
+            </div>
+        </template>
+        {% endif %}
     </div>
     {% else %}
     <a class="music-poster" href="{{ path('music_video', {slug: video.slug}) }}" tabindex="-1" aria-hidden="true">{% if video.poster %}<img src="{{ video.poster }}" alt="" loading="lazy">{% endif %}</a>

@@ -187,6 +187,22 @@ html.music-playing-bar body { padding-bottom: 4.5rem; }
 .music-poster-duration { position: absolute; right: .6rem; bottom: .5rem; padding: .05rem .4rem; border-radius: .3rem; background: rgba(0,0,0,.65); color: #fff; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .music-video { max-width: 60rem; }
 .music-video .music-poster { border-radius: .9rem; }
+/* A platform's film asking for the platforms' players (player.js filmAsk): over its poster, darkened, fading up. */
+.music-poster-consent { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: .9rem; padding: 1rem 1.25rem; background: rgba(0,0,0,.72); color: #fff; text-align: center; font-size: .9rem; line-height: 1.45; }
+.music-poster-consent p { max-width: 26rem; margin: 0 auto; }
+.music-poster-consent-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem 1rem; }
+.music-poster-consent-play { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1.1rem; border: 0; border-radius: 2rem; background: var(--_accent, #8a5a2b); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.music-poster-consent-settings { padding: .3rem 0; border: 0; background: none; color: inherit; font: inherit; font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; opacity: .85; cursor: pointer; }
+.music-poster-consent-settings:hover { opacity: 1; }
+.music-poster-consent button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.music-poster.is-asking .music-poster-play, .music-poster.is-asking .music-poster-duration { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+    .music-poster-consent { animation: music-consent-in .3s ease-out both; }
+    .music-poster-consent p, .music-poster-consent-actions { animation: music-consent-rise .35s .08s ease-out both; }
+}
+@keyframes music-consent-in { from { opacity: 0; } }
+@keyframes music-consent-rise { from { opacity: 0; transform: translateY(.5rem); } }
+@media (max-width: 30rem) { .music-poster-consent { font-size: .8rem; gap: .6rem; } }
 .music-video-meta { color: var(--_soft); }
 .music-video-consent { margin: .5rem 0 0; font-size: .78rem; color: var(--_soft); }
 

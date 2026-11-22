@@ -190,9 +190,10 @@
         if (film && film.box === box && film.preview === preview) return;
         // A platform's film: only with the visitor's yes - asked on a click, never on a hover.
         if ((box.dataset.kind || 'file') !== 'file' && !consented()) {
-            if (!preview) withConsent(() => filmOpen(box, false));
+            if (!preview) filmAsk(box);
             return;
         }
+        filmAskClose(box);
         // A file already playing silently goes on, with its sound: no second load.
         if (film && film.box === box && film.el instanceof HTMLVideoElement && !preview) {
             film.preview = false; film.el.muted = false; film.el.controls = true; film.el.loop = false;
@@ -227,8 +228,43 @@
             emit('film', { title: box.dataset.title || '' });
         }
     }
+    /*
+     * The yes for a platform's film, asked where it is wanted: a notice over its poster says who plays it and that
+     * its player sets cookies; "Play" turns the platforms' players on (Consent.grant) and plays, the other button
+     * opens the cookie panel. Without that notice in the page, or a consent without grant(), the panel opens.
+     */
+    function filmAsk(box) {
+        const template = $('template[data-music-film-consent]', box);
+        const c = window.Consent;
+        if (!template || !c || typeof c.grant !== 'function') { withConsent(() => filmOpen(box, false)); return; }
+        let notice = $('.music-poster-consent', box);
+        if (!notice) {
+            notice = template.content.firstElementChild.cloneNode(true);
+            box.append(notice);
+        }
+        box.classList.add('is-asking');
+        const cross = $('[data-music-film-close]', box);
+        if (cross) cross.hidden = false;
+        const play = $('[data-music-film-allow]', notice);
+        if (play) play.focus({ preventScroll: true });
+    }
+    function filmAskClose(box) {
+        const notice = box && $('.music-poster-consent', box);
+        if (!notice) return;
+        box.classList.remove('is-asking');
+        notice.remove();
+        const cross = $('[data-music-film-close]', box);
+        if (cross && !(film && film.box === box && !film.preview)) cross.hidden = true;
+    }
+    function filmAllow(box) {
+        const c = window.Consent;
+        if (!(c && typeof c.grant === 'function' && c.grant(CONSENT))) { withConsent(() => filmOpen(box, false)); return; }
+        filmOpen(box, false);
+    }
+
     function filmClose() {
         clearTimeout(filmTimer);
+        document.querySelectorAll('[data-music-film].is-asking').forEach(filmAskClose);
         if (!film) return;
         const { box, el } = film;
         film = null;
@@ -761,6 +797,10 @@
         if (embedButton) { event.preventDefault(); audio.pause(); build(embedButton.closest('[data-music-embed]')); return; }
         const filmButton = t.closest('[data-music-film-play]');
         if (filmButton) { event.preventDefault(); filmOpen(filmButton.closest('[data-music-film]'), false); return; }
+        const allowButton = t.closest('[data-music-film-allow]');
+        if (allowButton) { event.preventDefault(); filmAllow(allowButton.closest('[data-music-film]')); return; }
+        const settingsButton = t.closest('[data-music-film-settings]');
+        if (settingsButton) { event.preventDefault(); const box = settingsButton.closest('[data-music-film]'); withConsent(() => filmOpen(box, false)); return; }
         if (t.closest('[data-music-film-close]')) { event.preventDefault(); filmClose(); return; }
         const b = bar();
         // The handle, while the bar is away: bring it back, or play/pause from there.
@@ -908,6 +948,16 @@
     if (document.readyState === 'complete') declareConsent(); else window.addEventListener('load', declareConsent, { once: true });
     document.addEventListener('input', (event) => {
         if (event.target instanceof Element && event.target.matches('#music-player [data-music-seek]')) seek(event.target.value / 1000 * audio.duration);
+    });
+    // Escape in a film's notice: the notice goes, the focus back on the film's button.
+    document.addEventListener('keydown', (event) => {
+        const t = event.target;
+        if (event.key !== 'Escape' || !(t instanceof Element) || !t.closest('.music-poster-consent')) return;
+        event.preventDefault();
+        const box = t.closest('[data-music-film]');
+        filmAskClose(box);
+        const play = $('[data-music-film-play]', box);
+        if (play) play.focus();
     });
     document.addEventListener('keydown', (event) => {
         if (!current || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
