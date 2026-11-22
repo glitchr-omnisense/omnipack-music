@@ -37,7 +37,7 @@ foreach (glob('/fam/*/*/composer.json') ?: [] as $file) {
 
 ```bash
 docker run --rm --network none \
-    -v "$PWD":/srv/demo/vendor/omnibase/music:ro \
+    -v "$PWD":/srv/demo/vendor/omnipack/music:ro \
     -v ~/Sites/omnisong:/fam/omnisong:ro \
     -v /path/to/scratch:/scratch:ro \
     --entrypoint sh omnisense/omnibase-harness -c \
@@ -70,7 +70,7 @@ Without Omnisong, the 16 tests that reach `Omnisong\Platform` fail with "Class n
 | `Twig/PlatformIconTest` | a brand's mark; a neutral icon for the others; every platform has one |
 | `Twig/PlayerContractTest` | every platform player waits for the visitor's yes; the consent switch is named in each language; the drawer has its three rests |
 | `Twig/WaveCanvasTest` | the templates give their canvas an id; the player's wave has one id either way |
-| `Controller/CrudRequiredFieldsTest` | the CRUDs' required fields, on omnibase/admin's `CrudFieldsTestCase` |
+| `Controller/CrudRequiredFieldsTest` | the CRUDs' required fields, on omnipack/admin's `CrudFieldsTestCase` |
 
 ## In memory
 

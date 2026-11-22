@@ -63,10 +63,10 @@ the page is a 404.
 
 ## `/videos` and a film's page
 
-The films of the published releases' tracks (omnibase/video's), the newest release first. A film of the site's plays in place; a
+The films of the published releases' tracks (omnipack/video's), the newest release first. A film of the site's plays in place; a
 YouTube or Vimeo film shows its poster and a play button first, and loads
-`youtube-nocookie.com` or Vimeo with `dnt=1` only on the click (and, with omnibase/consent,
-once `MEDIA` is accepted). A film's page (by its omnibase/video address) shows its track's work, performers and release, and four others.
+`youtube-nocookie.com` or Vimeo with `dnt=1` only on the click (and, with omnipack/consent,
+once `MEDIA` is accepted). A film's page (by its omnipack/video address) shows its track's work, performers and release, and four others.
 
 ## `/instrument`
 

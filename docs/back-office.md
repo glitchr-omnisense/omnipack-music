@@ -5,7 +5,7 @@ order: 38
 
 # The back office
 
-Loaded when omnibase/admin is installed. The screens keep omnibase/admin's default
+Loaded when omnipack/admin is installed. The screens keep omnipack/admin's default
 permissions.
 
 | CRUD | Slug | Fields and actions |
@@ -19,7 +19,7 @@ permissions.
 | `PlaylistCrudController` | `playlists` | title, slug, kind, address, position, visible, featured, description |
 
 A record or a film created in the back office has the signed-in user as an owner. The routes
-are omnibase/admin's `admin_crud_<slug>_*`; the actions' are `admin_crud_releases_complete`,
+are omnipack/admin's `admin_crud_<slug>_*`; the actions' are `admin_crud_releases_complete`,
 `admin_crud_releases_peaks`, `admin_crud_releases_lookup`.
 
 What Complete and Look up do is in [The catalogues](usage-catalogues.md); Waveforms and the

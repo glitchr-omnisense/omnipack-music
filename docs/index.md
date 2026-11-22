@@ -1,10 +1,10 @@
-# omnibase/music
+# omnipack/music
 
 A musician's site on [omnisense/omnibase](https://github.com/glitchr-omnisense/omnibase): the
 records and the label that released them, the repertoire, the films, the instrument, the
 people who play along - and one player for the whole page, with no JavaScript dependency. It
 is a Symfony bundle (`Base\Music\MusicBundle`) on omnisense/omnibase 7.0 or later, with its back office on
-omnibase/admin and its catalogues through
+omnipack/admin and its catalogues through
 [omnisense/omnisong](https://github.com/glitchr-omnisense/omnisong).
 
 It was written first for two classical musicians - a harpist and a violinist,
@@ -19,7 +19,7 @@ What it adds:
   translations come from the thread; the release adds its type, its `Label` and catalogue
   number, its UPC, its date, its sleeve, its `Track`s, its performers, its prizes and its
   links per platform.
-- **Repertoire, films, instrument, performers, playlists.** `Work`, the tracks' films (omnibase/video's `Video`),
+- **Repertoire, films, instrument, performers, playlists.** `Work`, the tracks' films (omnipack/video's `Video`),
   `Instrument`, `Performer`, `Playlist`, each with its page or its Twig function.
 - **One player.** One `<audio>` element for the page, a bar the layout includes once, static
   waveforms computed on the server with ffmpeg, "Listen in full" on Spotify, Apple Music or

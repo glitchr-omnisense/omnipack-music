@@ -1,5 +1,5 @@
 {
-    "name": "omnibase/music",
+    "name": "omnipack/music",
     "description": "A musician's site on omnibase: discography with the label in front, repertoire, videos, instrument, performers, and a dependency-free player - the listening links through omnisense/omnisong.",
     "type": "symfony-bundle",
     "license": "MIT",
@@ -16,8 +16,8 @@
         "symfony/doctrine-bridge": "^6.4|^7.0|^8.0",
         "omnibridge/symfony": "^3.0",
         "omnisense/omnibase": "^7.0",
-        "omnibase/admin": "^2.0",
-        "omnibase/video": "^2.0",
+        "omnipack/admin": "^2.0",
+        "omnipack/video": "^2.0",
         "symfony/config": "^6.0|^7.0|^8.0",
         "symfony/dependency-injection": "^6.0|^7.0|^8.0",
         "symfony/form": "^6.0|^7.0|^8.0",
@@ -43,6 +43,9 @@
         "phpunit/phpunit": "^11.0",
         "symfony/clock": "^6.2|^7.0|^8.0",
         "symfony/validator": "^6.0|^7.0|^8.0"
+    },
+    "replace": {
+        "omnibase/music": "self.version"
     },
     "suggest": {
         "ffmpeg": "The ffmpeg binary on the server computes the tracks' waveforms (bin/console music:peaks)."

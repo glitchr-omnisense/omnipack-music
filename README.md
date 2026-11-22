@@ -55,11 +55,11 @@ Six things, each an entity, its back office, its pages and its Twig:
 ## Install
 
 ```bash
-composer require omnibase/music
+composer require omnipack/music
 ```
 
 Stable releases follow semantic versioning: this installs the latest 2.x, with omnisense/omnibase 7.0 or later
-on Symfony (omnibridge/symfony) and Doctrine ORM (DoctrineBundle), omnibase/admin for the back office. No `minimum-stability` setting is needed.
+on Symfony (omnibridge/symfony) and Doctrine ORM (DoctrineBundle), omnipack/admin for the back office. No `minimum-stability` setting is needed.
 
 ```php
 // config/bundles.php
@@ -202,7 +202,7 @@ publisher): get it in writing before ticking the box; an excerpt stays the
 default.
 
 **The platforms' players wait for a yes.** Spotify, Apple Music, Deezer,
-YouTube or Vimeo set their own cookies: with omnibase/consent installed, a
+YouTube or Vimeo set their own cookies: with omnipack/consent installed, a
 player of theirs ("Listen in full", the sheet of the bar, a film from a
 platform) loads only once the visitor accepts the `MEDIA` feature - asked on
 the click that wants it, the panel opening, and played as soon as they say

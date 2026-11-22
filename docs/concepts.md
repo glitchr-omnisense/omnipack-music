@@ -102,7 +102,7 @@ URL-encoded; `null` without a pattern, or when the record lacks a value the patt
 
 ## Films
 
-The films are omnibase/video's `Base\Video\Entity\Video` (its sources: a file of the site's, transcoded, or a
+The films are omnipack/video's `Base\Video\Entity\Video` (its sources: a file of the site's, transcoded, or a
 YouTube or Vimeo frame; its poster, its duration; where and when it was filmed: `venue`, `recordedAt`). A
 `Track` has none, one or several (`getVideos()`, `addVideo()`, `removeVideo()`; many-to-many owned by music,
 `music_track_video`); the work played and the performers are the track's. `Release::getVideos()` gives those of

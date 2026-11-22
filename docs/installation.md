@@ -8,7 +8,7 @@ order: 10
 ## Requirements
 
 What `composer.json` requires: PHP 8.2 or later, `doctrine/orm` 2.15 or 3,
-`omnisense/omnibase` 7.0 or later, `omnibridge/symfony` 3.0 or later, `doctrine/doctrine-bundle`, `omnibase/admin`,
+`omnisense/omnibase` 7.0 or later, `omnibridge/symfony` 3.0 or later, `doctrine/doctrine-bundle`, `omnipack/admin`,
 `omnisense/omnisong` 1.x, and `symfony/config`, `dependency-injection`, `form`,
 `http-kernel`, `security-bundle`, `process` and `twig-bundle` 6, 7 or 8.
 
@@ -19,7 +19,7 @@ films (`apt install ffmpeg`, `apk add ffmpeg`); without it, both are skipped and
 ## The bundles
 
 ```bash
-composer require omnibase/music
+composer require omnipack/music
 ```
 
 ```php
@@ -56,7 +56,7 @@ music_controller:
 
 This imports the pages ([The pages](usage-pages.md)) and `music_hero_frame`, the
 administrators' reframing of the home page's picture. The back office's routes come from
-omnibase/admin's `base_admin` loader.
+omnipack/admin's `base_admin` loader.
 
 ## Configuration
 
@@ -91,7 +91,7 @@ bin/console doctrine:migrations:migrate
 
 Tables: `music_release` (joined to the core's thread table), `music_label`,
 `music_track`, `music_work`, `music_instrument`, `music_performer`, `music_playlist`, and the
-join tables `music_release_performer`, `music_track_video` (a track's films, omnibase/video's `video` rows).
+join tables `music_release_performer`, `music_track_video` (a track's films, omnipack/video's `video` rows).
 
 ## The public files
 

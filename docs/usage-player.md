@@ -74,12 +74,12 @@ full" for it.
 
 ### Consent
 
-Spotify, Apple Music, Deezer, YouTube and Vimeo set their own cookies. With omnibase/consent
+Spotify, Apple Music, Deezer, YouTube and Vimeo set their own cookies. With omnipack/consent
 on the page (`window.Consent`), a platform player - "Listen in full", the bar's sheet, a film
 from a platform - loads only once the visitor accepts the feature `MEDIA`: asked on the click
 that wants it, played as soon as they say yes, never on a hover. `player.js` declares the
 feature with the label and description of the translation keys `music.consent.label`
-("Platforms' players") and `music.consent.description`. Without omnibase/consent, the players
+("Platforms' players") and `music.consent.description`. Without omnipack/consent, the players
 load on the click.
 
 ## Plays

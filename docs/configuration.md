@@ -104,7 +104,7 @@ Kept in the core's setting bag, not in the configuration:
 `DependencyInjection/`, `Entity/`, `Enum/`, `Controller/Admin/`, `Admin/`,
 `Service/ImportReport.php` and the bundle class; `Controller/Client/` is tagged
 `controller.service_arguments`. When the core has `Base\Service\Analytics\UserAgentClassifier`,
-`Plays` gets it as `$classifier` (`nullOnInvalid`). With omnibase/admin, `Controller/Admin/`
+`Plays` gets it as `$classifier` (`nullOnInvalid`). With omnipack/admin, `Controller/Admin/`
 (tagged `controller.service_arguments`) and `Admin/` (the widget type) are loaded.
 
 | Service | Optional collaborators |
