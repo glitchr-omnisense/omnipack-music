@@ -7,11 +7,13 @@
   (omnipack/consent 2.2's `Consent.grant()`) and plays, and **Cookie settings**, which opens the panel. Escape or the
   film's cross puts the notice away. Without omnipack/consent 2.2 the panel opens, as before. New messages
   `@music.video.consent_notice`, `consent_play`, `consent_settings` (en, fr, de).
-- A film playing for good takes the room it needs: its card spans the row of its grid (a view transition where the
-  browser has them), and scrolled out of sight it goes on in a small window floating at the bottom right, above the
-  music's bar or bubble - its title, a return button that scrolls back to its place (where it lands again) and its
-  cross, in a strip clear of the platform's own controls. The frame is only restyled, never moved: a platform's player
-  keeps playing. New message `@music.video.return` (en, fr, de).
+- A film playing for good takes the room it needs and stays while the visitor reads on: its frame lives in a layer at
+  the page's root (`.music-film-layer`), laid over its poster - the card spanning the row of its grid - while that is in
+  sight, floating at the bottom right (above the music's bar or bubble) once it is scrolled away, and through a
+  navigation of @glitchr/flowjs, above its curtain: it keeps playing from page to page. Every move between the two,
+  the growth included, is one animation from where it was to where it goes; the frame fades in over its poster once
+  the platform's player has drawn itself. Floating, a strip above the frame holds its title, a return button (back to
+  its poster, where it lands again) and its cross. New message `@music.video.return` (en, fr, de).
 
 ## 3.0.0
 
