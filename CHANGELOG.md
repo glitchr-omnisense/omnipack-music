@@ -15,6 +15,9 @@
   the platform's player has drawn itself. Floating, a strip above the frame holds its title, a return button (back to
   its poster, where it lands again) and its cross, in the host's colours (`--music-film-strip-bg`,
   `--music-film-strip-fg`; dark by default). New message `@music.video.return` (en, fr, de).
+- The floating film is carried by its strip (its title, not its buttons) and, let go, glides to the corner nearest, as
+  the bubble does; the corner is kept for the next films (localStorage `music-film-corner`). At the top it stands under
+  the host's header: `--music-film-top` (5.5rem by default).
 
 ## 3.0.0
 

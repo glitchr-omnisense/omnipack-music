@@ -297,6 +297,7 @@
             if (mode === 'float') {
                 layer.style.top = layer.style.left = layer.style.width = layer.style.height = '';
                 layer.style.setProperty('--music-film-bottom', footing() + 'px');
+                filmCorner(layer);
             } else {
                 filmPlace();
             }
@@ -304,6 +305,47 @@
             if (back) back.hidden = mode !== 'float' || !stage.box.isConnected;
         });
     }
+    // The corner it floats in: bottom right at first, then the one it was last carried to (kept for the next films).
+    function filmCorner(layer, set) {
+        if (set) { try { localStorage.setItem('music-film-corner', set); } catch (e) { /* no storage */ } }
+        let kept = set; try { kept = kept || localStorage.getItem('music-film-corner'); } catch (e) { /* no storage */ }
+        layer.dataset.corner = /^[bt][lr]$/.test(kept || '') ? kept : 'br';
+    }
+    // Floating, it is carried by its strip (not by its buttons) and let go, it glides to the corner nearest - as the
+    // bubble does. The frame under it takes no pointer meanwhile: a player's frame would keep the move for itself.
+    document.addEventListener('pointerdown', (event) => {
+        const t = event.target instanceof Element ? event.target : null, strip = t && t.closest('.music-film-strip');
+        const layer = strip && strip.closest('.music-film-layer.is-floating');
+        if (!layer || t.closest('button') || event.button > 0) return;
+        const box = layer.getBoundingClientRect(), dx = event.clientX - box.left, dy = event.clientY - box.top, x0 = event.clientX, y0 = event.clientY, pointer = event.pointerId;
+        let moved = false;
+        if (event.pointerType === 'mouse') event.preventDefault();
+        const move = (e) => {
+            if (!moved) {
+                if (Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return;
+                moved = true;
+                try { strip.setPointerCapture(pointer); } catch (err) { /* a synthetic pointer */ }
+                layer.getAnimations().forEach((a) => a.cancel());
+                layer.classList.add('is-carried');
+                Object.assign(layer.style, { right: 'auto', bottom: 'auto' });
+            }
+            const x = Math.max(4, Math.min(window.innerWidth - box.width - 4, e.clientX - dx)), y = Math.max(4, Math.min(window.innerHeight - box.height - 4, e.clientY - dy));
+            layer.style.left = x + 'px'; layer.style.top = y + 'px';
+            if (e.cancelable) e.preventDefault();
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+            if (!moved) return;
+            const from = layer.getBoundingClientRect(), cx = from.left + from.width / 2, cy = from.top + from.height / 2;
+            flip(layer, () => {
+                layer.classList.remove('is-carried');
+                ['left', 'top', 'right', 'bottom'].forEach((side) => { layer.style[side] = ''; });
+                layer.style.setProperty('--music-film-bottom', footing() + 'px');
+                filmCorner(layer, (cy < window.innerHeight / 2 ? 't' : 'b') + (cx < window.innerWidth / 2 ? 'l' : 'r'));
+            });
+        };
+        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
     function filmButtonFrom(box, name, icon) {
         const own = $('[data-music-film-' + name + ']', box);
         const b = document.createElement('button');
