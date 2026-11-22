@@ -18,6 +18,10 @@
 - The floating film is carried by its strip (its title, not its buttons) and, let go, glides to the corner nearest, as
   the bubble does; the corner is kept for the next films (localStorage `music-film-corner`). At the top it stands under
   the host's header: `--music-film-top` (5.5rem by default).
+- A track started while a film plays for good pauses the film where it is - docked or floating - instead of closing
+  it; played again from its own player, the film pauses the music. A file through its `<video>`, YouTube through its
+  IFrame API (`enablejsapi=1` and the page's `origin` added to the frame's address, for a film played for good only),
+  Vimeo through its player API (postMessage).
 
 ## 3.0.0
 

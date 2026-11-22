@@ -134,8 +134,9 @@
         if (track.kind === 'embed' || !track.src) { openEmbed(track.release); return; }
         graph();
         if (context && context.state === 'suspended') context.resume();
-        // One thing sounds at a time: a film playing for good goes, a film of the page that sounds pauses.
-        if (film && !film.preview) filmClose();
+        // One thing sounds at a time: a film playing for good pauses where it is (docked or floating), as does a film of
+        // the page that sounds.
+        filmPause();
         document.querySelectorAll('video').forEach((v) => { if (!v.muted && !v.paused) v.pause(); });
         // A preview asked for again: the platform's player, if it was open, gives way.
         leaveFull();
@@ -214,12 +215,19 @@
                 el.play().catch(() => {});
             } else {
                 let src = box.dataset.src || '';
-                try { const url = new URL(src); url.searchParams.set('autoplay', '1'); url.searchParams.set('playsinline', '1'); if (preview) { url.searchParams.set(kind === 'vimeo' ? 'muted' : 'mute', '1'); url.searchParams.set('controls', '0'); } src = url.href; } catch (e) { return; }
+                try {
+                    const url = new URL(src); url.searchParams.set('autoplay', '1'); url.searchParams.set('playsinline', '1');
+                    if (preview) { url.searchParams.set(kind === 'vimeo' ? 'muted' : 'mute', '1'); url.searchParams.set('controls', '0'); }
+                    // Played for good, YouTube's player takes commands and tells its state (filmPause, filmHeard); Vimeo's always does.
+                    else if (kind === 'youtube') { url.searchParams.set('enablejsapi', '1'); url.searchParams.set('origin', location.origin); }
+                    src = url.href;
+                } catch (e) { return; }
                 el = document.createElement('iframe');
                 el.title = box.dataset.title || '';
                 el.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
                 el.allowFullscreen = true;
                 el.src = src;
+                if (!preview) el.addEventListener('load', () => filmSay(el, kind, 'listen'));
             }
             if (preview) box.append(el); else staged = el;
             film = { box, el, preview };
@@ -452,6 +460,42 @@
         if (!(c && typeof c.grant === 'function' && c.grant(CONSENT))) { withConsent(() => filmOpen(box, false)); return; }
         filmOpen(box, false);
     }
+
+    /*
+     * A platform's player spoken to through its frame (postMessage): YouTube's IFrame API, Vimeo's player API.
+     * 'listen' asks it to tell its state (filmHeard reads it), 'pause' pauses it.
+     */
+    function filmSay(el, kind, what) {
+        let to = '*';
+        try { to = new URL(el.src).origin; } catch (e) { /* the frame's own address */ }
+        const message = kind === 'vimeo'
+            ? (what === 'pause' ? { method: 'pause' } : { method: 'addEventListener', value: 'play' })
+            : (what === 'pause' ? { event: 'command', func: 'pauseVideo', args: [] } : { event: 'listening', id: 'music-film', channel: 'widget' });
+        try { el.contentWindow.postMessage(JSON.stringify(message), to); } catch (e) { /* the frame is gone */ }
+    }
+    // The music starts: the film playing for good pauses, staying where it is - the visitor goes back to it with its own play.
+    let filmPausedAt = 0;
+    function filmPause() {
+        if (!film || film.preview) return;
+        const { el, box } = film;
+        filmPausedAt = Date.now();
+        if (el instanceof HTMLVideoElement) { el.pause(); return; }
+        if (el instanceof HTMLIFrameElement) filmSay(el, box.dataset.kind || 'youtube', 'pause');
+    }
+    // And the other way round: the film played again from its own player pauses the music (a <video> says it by its
+    // play event, below; a platform's player by a message).
+    function filmHeard(event) {
+        if (!film || film.preview || !(film.el instanceof HTMLIFrameElement) || event.source !== film.el.contentWindow) return;
+        let data = event.data;
+        if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
+        if (!data || typeof data !== 'object') return;
+        const playing = data.event === 'play' // Vimeo
+            || (data.event === 'onStateChange' && data.info === 1) // YouTube: 1 is playing
+            || (data.event === 'infoDelivery' && data.info && data.info.playerState === 1);
+        // (Not the report of a play still under way when it was told to pause.)
+        if (playing && !audio.paused && Date.now() - filmPausedAt > 1000) audio.pause();
+    }
+    window.addEventListener('message', filmHeard);
 
     function filmClose() {
         clearTimeout(filmTimer);
