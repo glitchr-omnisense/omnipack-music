@@ -12,6 +12,11 @@ What `composer.json` requires: PHP 8.2 or later, `doctrine/orm` 2.15 or 3,
 `omnisense/omnisong` 1.x, and `symfony/config`, `dependency-injection`, `form`,
 `http-kernel`, `security-bundle`, `process` and `twig-bundle` 6, 7 or 8.
 
+Optional: `omnipack/video` - a track's films (a concert, a studio take, a clip) and the site's videos pages. Without
+it a track has no films (the association and its table `music_track_video` are not mapped, the track form has no
+field for them), the videos page is empty and a film's page is not found. The persistence bridge
+(`omnibridge/doctrine` or `omnibridge/eloquent`) is the site's choice.
+
 On the server, ffmpeg computes the tracks' waveforms and reads the frames of the site's own
 films (`apt install ffmpeg`, `apk add ffmpeg`); without it, both are skipped and said so
 ([Waveforms](usage-media.md)). 
@@ -91,7 +96,8 @@ bin/console doctrine:migrations:migrate
 
 Tables: `music_release` (joined to the core's thread table), `music_label`,
 `music_track`, `music_work`, `music_instrument`, `music_performer`, `music_playlist`, and the
-join tables `music_release_performer`, `music_track_video` (a track's films, omnipack/video's `video` rows).
+join tables `music_release_performer`, `music_track_video` (a track's films, omnipack/video's `video` rows: with
+that package only).
 
 ## The public files
 

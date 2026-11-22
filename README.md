@@ -56,9 +56,10 @@ Six things, each an entity, its back office, its pages and its Twig:
 
 ```bash
 composer require omnipack/music
+composer require omnipack/video   # optional: a track's films and the site's videos pages
 ```
 
-Stable releases follow semantic versioning: this installs the latest 2.x, with omnisense/omnibase 7.0 or later
+Stable releases follow semantic versioning: this installs the latest 3.x, with omnisense/omnibase 7.0 or later
 on Symfony (omnibridge/symfony) and Doctrine ORM (DoctrineBundle), omnipack/admin for the back office. No `minimum-stability` setting is needed.
 
 ```php

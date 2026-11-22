@@ -17,7 +17,6 @@
         "omnibridge/symfony": "^3.0",
         "omnisense/omnibase": "^7.0",
         "omnipack/admin": "^2.0",
-        "omnipack/video": "^2.0",
         "symfony/config": "^6.0|^7.0|^8.0",
         "symfony/dependency-injection": "^6.0|^7.0|^8.0",
         "symfony/form": "^6.0|^7.0|^8.0",
@@ -40,6 +39,7 @@
     "require-dev": {
         "omnibridge/doctrine": "^3.0|^4.0",
         "omnibridge/eloquent": "^2.0",
+        "omnipack/video": "^2.0|^3.0",
         "phpunit/phpunit": "^11.0",
         "symfony/clock": "^6.2|^7.0|^8.0",
         "symfony/validator": "^6.0|^7.0|^8.0"
@@ -48,11 +48,12 @@
         "omnibase/music": "self.version"
     },
     "suggest": {
+        "omnipack/video": "^2.0|^3.0: a track's films (a concert, a studio take, a clip) and the site's videos pages; without it a track has none, the table music_track_video is not mapped",
         "ffmpeg": "The ffmpeg binary on the server computes the tracks' waveforms (bin/console music:peaks)."
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "2.x-dev"
+            "dev-main": "3.x-dev"
         }
     },
     "config": {

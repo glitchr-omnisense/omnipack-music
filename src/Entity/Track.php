@@ -96,15 +96,8 @@ class Track
     #[ORM\Column(type: 'json', nullable: true)]
     protected ?array $blockedIn = null;
 
-    /**
-     * Its films (omnibase/video's): none, one, or several - a concert, a studio take, a clip. The work played and the
-     * performers are the track's; where and when each was filmed, the film's.
-     *
-     * @var Collection<int, Video>
-     */
-    #[ORM\ManyToMany(targetEntity: Video::class)]
-    #[ORM\JoinTable(name: 'music_track_video')]
-    protected Collection $videos;
+    // Its films (omnipack/video's, suggested): mapped only where that package is installed.
+    use TrackVideos;
 
     public function __construct()
     {

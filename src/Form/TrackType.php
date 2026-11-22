@@ -44,7 +44,12 @@ class TrackType extends AbstractType
             ->add('whole', CheckboxType::class, ['label' => '@music.admin.track.whole', 'required' => false, 'help' => '@music.admin.track.whole_help'])
             ->add('previewUrl', UrlType::class, ['label' => '@music.admin.track.preview_url', 'required' => false, 'default_protocol' => 'https', 'help' => '@music.admin.track.preview_url_help'])
             ->add('performers', TextType::class, ['label' => '@music.admin.track.performers', 'required' => false])
-            ->add('videos', SelectType::class, ['label' => '@music.admin.track.videos', 'class' => Video::class, 'multiple' => true, 'required' => false, 'help' => '@music.admin.track.videos_help'])
+        ;
+        // A track's films are omnipack/video's (suggested): the field only where it is installed.
+        if (class_exists(Video::class)) {
+            $builder->add('videos', SelectType::class, ['label' => '@music.admin.track.videos', 'class' => Video::class, 'multiple' => true, 'required' => false, 'help' => '@music.admin.track.videos_help']);
+        }
+        $builder
             // A single out before its album, and the countries its rights stop at (Service\Availability).
             ->add('availableFrom', DateType::class, ['label' => '@music.admin.track.available_from', 'required' => false, 'widget' => 'single_text', 'input' => 'datetime_immutable', 'help' => '@music.admin.track.available_from_help'])
             ->add('blockedIn', CountryType::class, ['label' => '@music.admin.track.blocked_in', 'required' => false, 'multiple' => true, 'help' => '@music.admin.track.blocked_in_help'])
