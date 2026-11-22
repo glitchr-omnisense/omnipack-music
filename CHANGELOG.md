@@ -7,6 +7,11 @@
   (omnipack/consent 2.2's `Consent.grant()`) and plays, and **Cookie settings**, which opens the panel. Escape or the
   film's cross puts the notice away. Without omnipack/consent 2.2 the panel opens, as before. New messages
   `@music.video.consent_notice`, `consent_play`, `consent_settings` (en, fr, de).
+- A film playing for good takes the room it needs: its card spans the row of its grid (a view transition where the
+  browser has them), and scrolled out of sight it goes on in a small window floating at the bottom right, above the
+  music's bar or bubble - its title, a return button that scrolls back to its place (where it lands again) and its
+  cross, in a strip clear of the platform's own controls. The frame is only restyled, never moved: a platform's player
+  keeps playing. New message `@music.video.return` (en, fr, de).
 
 ## 3.0.0
 

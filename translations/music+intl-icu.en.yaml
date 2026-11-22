@@ -55,6 +55,7 @@ player:
   seek: "Position in the track"
   mute: "Sound on or off"
   close: "Stop the music and close the player"
+  return: "Back to the film's place in the page"
   tuck: "Hide the player (the music goes on)"
   untuck: "Show the player"
   expand: "Show the sleeve large"

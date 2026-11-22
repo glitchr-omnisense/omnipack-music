@@ -55,6 +55,7 @@ player:
   seek: "Position im Titel"
   mute: "Ton an oder aus"
   close: "Musik stoppen und Player schließen"
+  return: "Zurück zum Film auf der Seite"
   tuck: "Player ausblenden (die Musik läuft weiter)"
   untuck: "Player einblenden"
   expand: "Cover vergrößern"

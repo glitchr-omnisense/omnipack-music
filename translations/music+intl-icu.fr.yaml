@@ -55,6 +55,7 @@ player:
   seek: "Position dans la plage"
   mute: "Son activé ou coupé"
   close: "Couper la musique et fermer le lecteur"
+  return: "Revenir à la vidéo dans la page"
   tuck: "Masquer le lecteur (la musique continue)"
   untuck: "Afficher le lecteur"
   expand: "Agrandir la pochette"

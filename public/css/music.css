@@ -180,6 +180,8 @@ html.music-playing-bar body { padding-bottom: 4.5rem; }
 .music-poster.is-playing:not(.is-preview) .music-poster-play, .music-poster.is-playing:not(.is-preview) .music-poster-duration { display: none; }
 .music-poster-close { position: absolute; top: .5rem; right: .5rem; z-index: 2; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; }
 .music-poster-close[hidden] { display: none; }
+.music-poster-return { position: absolute; top: .5rem; right: 3rem; z-index: 2; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; }
+.music-poster-return[hidden] { display: none; }
 .music-poster { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: .75rem; overflow: hidden; background: #111; }
 .music-poster img, .music-poster video, .music-poster iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
 .music-poster-play { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: linear-gradient(transparent 55%, rgba(0,0,0,.45)); color: #fff; cursor: pointer; }
@@ -187,6 +189,23 @@ html.music-playing-bar body { padding-bottom: 4.5rem; }
 .music-poster-duration { position: absolute; right: .6rem; bottom: .5rem; padding: .05rem .4rem; border-radius: .3rem; background: rgba(0,0,0,.65); color: #fff; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .music-video { max-width: 60rem; }
 .music-video .music-poster { border-radius: .9rem; }
+/* A film playing for good (player.js filmStage): its card spans the row, a little larger, within reason. */
+.music-video-grid > .music-video-card.is-wide { grid-column: 1 / -1; width: 100%; max-width: 56rem; }
+/* Scrolled out of sight, it goes on floating in a corner, above the music's bar or bubble (--music-film-bottom). */
+/* A strip above the frame holds its title and the two buttons, clear of the platform's own controls. */
+.music-poster.is-floating { --_w: min(22rem, calc(100vw - 2rem)); --_strip: 2.25rem; position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: var(--music-film-bottom, 1.5rem); z-index: 950; width: var(--_w); height: calc(var(--_w) * 9 / 16 + var(--_strip)); aspect-ratio: auto; border-radius: .75rem; background: #111; box-shadow: 0 .9rem 2.4rem rgba(0,0,0,.35); }
+.music-poster.is-floating::before { content: attr(data-title); position: absolute; top: 0; left: .8rem; right: 4.6rem; height: var(--_strip); line-height: var(--_strip); overflow: hidden; color: #fff; font-size: .78rem; white-space: nowrap; text-overflow: ellipsis; }
+.music-poster.is-floating iframe, .music-poster.is-floating video { top: var(--_strip); height: calc(100% - var(--_strip)); }
+.music-poster.is-floating > img { display: none; }
+.music-poster.is-floating .music-poster-close, .music-poster.is-floating .music-poster-return { top: .25rem; width: 1.75rem; height: 1.75rem; background: rgba(255,255,255,.12); font-size: .8rem; }
+.music-poster.is-floating .music-poster-close { right: .3rem; }
+.music-poster.is-floating .music-poster-return { right: 2.3rem; }
+.music-poster-holder { border-radius: .75rem; background: rgba(127,127,127,.12); }
+@media (prefers-reduced-motion: no-preference) {
+    .music-poster.is-floating { animation: music-film-float .35s cubic-bezier(.2, .8, .25, 1) both; }
+    html.music-film-moving::view-transition-group(*) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .8, .25, 1); }
+}
+@keyframes music-film-float { from { opacity: 0; transform: translateY(1rem) scale(.96); } }
 /* A platform's film asking for the platforms' players (player.js filmAsk): over its poster, darkened, fading up. */
 .music-poster-consent { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: .9rem; padding: 1rem 1.25rem; background: rgba(0,0,0,.72); color: #fff; text-align: center; font-size: .9rem; line-height: 1.45; }
 .music-poster-consent p { max-width: 26rem; margin: 0 auto; }

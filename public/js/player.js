@@ -225,7 +225,89 @@
         if (!preview) {
             try { sessionStorage.setItem('music-film-' + (box.dataset.kind || 'file'), '1'); } catch (e) { /* no storage: no preview later */ }
             audio.pause();
+            filmStage(box);
             emit('film', { title: box.dataset.title || '' });
+        }
+    }
+
+    /*
+     * A film playing for good takes the room it needs: its card spans the row of its grid (smoothly, through a view
+     * transition where the browser has them), and scrolled out of sight it goes on in a small window floating in a
+     * corner of the screen - the frame itself is only restyled, never moved, so a platform's player keeps playing.
+     * Its cross ends it there; its return button scrolls back to its place, where it lands again.
+     */
+    let stage = null;   // {box, card, holder, observer}
+    const smooth = (change) => {
+        if (!reduced.matches && typeof document.startViewTransition === 'function') {
+            const root = document.documentElement;
+            try {
+                root.classList.add('music-film-moving');
+                document.startViewTransition(change).finished.finally(() => root.classList.remove('music-film-moving'));
+                return;
+            } catch (e) { root.classList.remove('music-film-moving'); /* run it at once */ }
+        }
+        change();
+    };
+    function filmStage(box) {
+        if (stage && stage.box === box) return;
+        filmUnstage();
+        const card = box.closest('.music-video-card');
+        const grid = card && card.parentElement && card.parentElement.classList.contains('music-video-grid');
+        stage = { box, card, holder: null, observer: null };
+        if (grid) {
+            smooth(() => card.classList.add('is-wide'));
+            setTimeout(() => { if (stage && stage.box === box) box.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' }); }, 350);
+        }
+        if (!('IntersectionObserver' in window)) return;
+        stage.observer = new IntersectionObserver((entries) => {
+            const entry = entries[entries.length - 1];
+            if (!stage || stage.box !== box) return;
+            // Less than a third of its place in sight: it floats; back in sight, it lands.
+            if (entry.isIntersecting && entry.intersectionRatio >= .35) filmLand(); else filmFloat();
+        }, { threshold: [0, .35, .7] });
+        stage.observer.observe(card || box.parentElement || box);
+    }
+    function filmFloat() {
+        if (!stage || stage.holder || !film || film.box !== stage.box || film.preview) return;
+        const { box } = stage;
+        const rect = box.getBoundingClientRect();
+        if (!rect.height) return;
+        // The place it leaves keeps its height: the page does not jump.
+        const holder = document.createElement('div');
+        holder.className = 'music-poster-holder';
+        holder.style.height = rect.height + 'px';
+        box.before(holder);
+        stage.holder = holder;
+        // Above the music's bar or bubble, whichever stands at the foot of the screen.
+        let bottom = 24;
+        [bar(), mini()].forEach((el) => {
+            if (!el || el.hidden) return;
+            const r = el.getBoundingClientRect();
+            if (r.height && r.top < innerHeight) bottom = Math.max(bottom, innerHeight - r.top + 12);
+        });
+        box.style.setProperty('--music-film-bottom', bottom + 'px');
+        box.classList.add('is-floating');
+        const back = $('[data-music-film-return]', box);
+        if (back) back.hidden = false;
+    }
+    function filmLand() {
+        if (!stage || !stage.holder) return;
+        const { box, holder } = stage;
+        box.classList.remove('is-floating');
+        box.style.removeProperty('--music-film-bottom');
+        holder.remove();
+        stage.holder = null;
+        const back = $('[data-music-film-return]', box);
+        if (back) back.hidden = true;
+    }
+    function filmUnstage() {
+        if (!stage) return;
+        filmLand();
+        if (stage.observer) stage.observer.disconnect();
+        const { card } = stage;
+        stage = null;
+        if (card && card.classList.contains('is-wide')) {
+            if (card.isConnected) smooth(() => card.classList.remove('is-wide')); else card.classList.remove('is-wide');
         }
     }
     /*
@@ -266,6 +348,7 @@
         clearTimeout(filmTimer);
         document.querySelectorAll('[data-music-film].is-asking').forEach(filmAskClose);
         if (!film) return;
+        if (!film.preview) filmUnstage();
         const { box, el } = film;
         film = null;
         if (el instanceof HTMLVideoElement) el.pause();
@@ -573,6 +656,7 @@
     }
     function resync() {
         if (film && !film.box.isConnected) film = null;
+        if (stage && !stage.box.isConnected) { if (stage.observer) stage.observer.disconnect(); stage = null; }
         if (!current) return;
         // A new page is read first: the player steps aside, in its bubble (not while a platform's player is open in its sheet).
         if (!fullMode && !tucked) { tucked = true; expanded = false; emit('tuck', publicTrack()); }
@@ -802,6 +886,8 @@
         const settingsButton = t.closest('[data-music-film-settings]');
         if (settingsButton) { event.preventDefault(); const box = settingsButton.closest('[data-music-film]'); withConsent(() => filmOpen(box, false)); return; }
         if (t.closest('[data-music-film-close]')) { event.preventDefault(); filmClose(); return; }
+        const returnButton = t.closest('[data-music-film-return]');
+        if (returnButton) { event.preventDefault(); const place = stage && (stage.holder || stage.box); if (place) place.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' }); return; }
         const b = bar();
         // The handle, while the bar is away: bring it back, or play/pause from there.
         const m = mini();
