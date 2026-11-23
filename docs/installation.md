@@ -7,8 +7,8 @@ order: 10
 
 ## Requirements
 
-What `composer.json` requires: PHP 8.2 or later, `doctrine/orm` 2.15 or 3,
-`omnisense/omnibase` 7.0 or later, `omnibridge/symfony` 3.0 or later, `doctrine/doctrine-bundle`, `omnipack/admin`,
+What `composer.json` requires: PHP 8.2 or later, `doctrine/collections`,
+`omnisense/omnibase` 7.2 or later, `omnibridge/symfony` 3.2 or later, `omnipack/admin`,
 `omnisense/omnisong` 1.x, and `symfony/config`, `dependency-injection`, `form`,
 `http-kernel`, `security-bundle`, `process` and `twig-bundle` 6, 7 or 8.
 
@@ -93,6 +93,11 @@ music:
 bin/console doctrine:migrations:diff
 bin/console doctrine:migrations:migrate
 ```
+
+With omnibridge/eloquent instead of Doctrine, `bin/console omnibridge:schema:create` makes the tables on an empty
+database and `bin/console omnibridge:schema:update --force` brings them up to date after an upgrade. The bundle
+requires no Doctrine package: the persistence is the site's choice (with omnibridge/doctrine, the site requires
+doctrine/orm and doctrine/doctrine-bundle itself).
 
 Tables: `music_release` (joined to the core's thread table), `music_label`,
 `music_track`, `music_work`, `music_instrument`, `music_performer`, `music_playlist`, and the

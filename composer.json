@@ -11,19 +11,17 @@
     ],
     "require": {
         "php": "^8.2",
-        "doctrine/orm": "^2.15|^3.0",
-        "doctrine/doctrine-bundle": "^2.11|^3.0",
-        "symfony/doctrine-bridge": "^6.4|^7.0|^8.0",
-        "omnibridge/symfony": "^3.0",
-        "omnisense/omnibase": "^7.0",
+        "doctrine/collections": "^3.1",
+        "omnibridge/symfony": "^3.2",
         "omnipack/admin": "^2.0",
+        "omnisense/omnibase": "^7.2",
+        "omnisense/omnisong": "^1.0",
         "symfony/config": "^6.0|^7.0|^8.0",
         "symfony/dependency-injection": "^6.0|^7.0|^8.0",
         "symfony/form": "^6.0|^7.0|^8.0",
         "symfony/http-kernel": "^6.0|^7.0|^8.0",
-        "symfony/security-bundle": "^6.0|^7.0|^8.0",
-        "omnisense/omnisong": "^1.0",
         "symfony/process": "^6.0|^7.0|^8.0",
+        "symfony/security-bundle": "^6.0|^7.0|^8.0",
         "symfony/twig-bundle": "^6.0|^7.0|^8.0"
     },
     "autoload": {
@@ -37,17 +35,24 @@
         }
     },
     "require-dev": {
+        "doctrine/doctrine-bundle": "^2.11|^3.0",
+        "doctrine/orm": "^2.15|^3.0",
         "omnibridge/doctrine": "^3.0|^4.0",
-        "omnibridge/eloquent": "^2.0",
-        "omnipack/video": "^2.0|^3.0",
+        "omnibridge/eloquent": "^2.2",
+        "omnipack/video": "^3.1",
         "phpunit/phpunit": "^11.0",
         "symfony/clock": "^6.2|^7.0|^8.0",
+        "symfony/doctrine-bridge": "^6.4|^7.0|^8.0",
+        "symfony/framework-bundle": "^6.4|^7.0|^8.0",
+        "symfony/http-client": "^6.4|^7.0|^8.0",
         "symfony/validator": "^6.0|^7.0|^8.0"
     },
     "replace": {
         "omnibase/music": "self.version"
     },
     "suggest": {
+        "omnibridge/doctrine": "The persistence on Doctrine's ORM (base.persistence: doctrine): the bundle reads and writes through it",
+        "omnibridge/eloquent": "The persistence on Illuminate's database (base.persistence: eloquent): the bundle reads and writes through it",
         "omnipack/video": "^2.0|^3.0: a track's films (a concert, a studio take, a clip) and the site's videos pages; without it a track has none, the table music_track_video is not mapped",
         "ffmpeg": "The ffmpeg binary on the server computes the tracks' waveforms (bin/console music:peaks)."
     },

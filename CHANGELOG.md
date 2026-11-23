@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.0
+
+Doctrine is the site's choice: the bundle requires no Doctrine package and runs on omnibridge/eloquent as on
+omnibridge/doctrine (omnisense/omnibase 7.2, omnibridge/symfony 3.2). Nothing changes in its code.
+
+- `doctrine/orm`, `doctrine/doctrine-bundle` and `symfony/doctrine-bridge` leave `require` (they stay in `require-dev` for the Doctrine half of
+  the suite). A site on Doctrine requires them itself, with `omnibridge/doctrine`; one on Eloquent requires
+  `omnibridge/eloquent` and makes its tables with `omnibridge:schema:create` (`omnibridge:schema:update --force` after
+  an upgrade). `doctrine/collections` (the entities' collections, no ORM) is required; `omnisense/omnibase` `^7.2`, `omnibridge/symfony` `^3.2`; both bridges suggested. The suite's `omnipack/video` is `^3.1`.
+- Tested without Doctrine: `tests/Kernel/WithoutDoctrineTest` boots the bundle on `Base\Testing\PackageKernel`, Doctrine's namespaces
+  absent, makes the schema with `omnibridge:schema:create` and writes and reads an instrument.
+
 ## 3.0.0
 
 The bundle presumes no sister omnipack: omnipack/video, a track's films, is suggested.
