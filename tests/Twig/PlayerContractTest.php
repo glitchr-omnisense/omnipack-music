@@ -38,7 +38,10 @@ final class PlayerContractTest extends TestCase
         foreach ([
             "function full(release, platform)" => "if (!consented()) { withConsent(() => full(release, platform)); return; }",
             "function build(box)" => "if (!consented()) { withConsent(() => build(box)); return; }",
-            "function filmOpen(box, preview)" => "if (!preview) withConsent(() => filmOpen(box, false));",
+            // A film asks over its poster (filmAsk), which falls back to the cookie panel.
+            "function filmOpen(box, preview)" => "if (!preview) filmAsk(box);",
+            "function filmAsk(box)" => "{ withConsent(() => filmOpen(box, false)); return; }",
+            "function filmAllow(box)" => "{ withConsent(() => filmOpen(box, false)); return; }",
             "function openFull(platform)" => "if (!consented()) { withConsent(() => openFull(platform)); return; }",
         ] as $function => $gate) {
             $at = strpos($js, $function);
