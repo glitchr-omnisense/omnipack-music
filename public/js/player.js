@@ -318,7 +318,48 @@
         if (set) { try { localStorage.setItem('music-film-corner', set); } catch (e) { /* no storage */ } }
         let kept = set; try { kept = kept || localStorage.getItem('music-film-corner'); } catch (e) { /* no storage */ }
         layer.dataset.corner = /^[bt][lr]$/.test(kept || '') ? kept : 'br';
+        filmWidth(layer);
     }
+    // Its width, as it was last resized (kept for the next films); none, the stylesheet's.
+    function filmWidth(layer, set) {
+        if (set) { try { localStorage.setItem('music-film-width', String(Math.round(set))); } catch (e) { /* no storage */ } }
+        let kept = set; try { kept = kept || Number(localStorage.getItem('music-film-width')); } catch (e) { /* no storage */ }
+        if (kept > 0) layer.style.setProperty('--music-film-width', Math.round(kept) + 'px');
+        else layer.style.removeProperty('--music-film-width');
+    }
+    /*
+     * Floating, it is resized by its free side, the one away from the corner it is held in: that corner stays put,
+     * the film grows or shrinks from it, keeping its proportions. Between 15rem and
+     * what the window holds; the width is kept for the next films.
+     */
+    document.addEventListener('pointerdown', (event) => {
+        const t = event.target instanceof Element ? event.target : null, grip = t && t.closest('[data-music-film-resize]');
+        const layer = grip && grip.closest('.music-film-layer.is-floating');
+        if (!layer || event.button > 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const x0 = event.clientX, w0 = layer.getBoundingClientRect().width, pointer = event.pointerId;
+        // Held on the right, its free side is the left one: moving left grows it.
+        const way = (layer.dataset.corner || 'br').endsWith('r') ? -1 : 1;
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const least = 15 * rem;
+        const most = () => Math.max(least, Math.min(window.innerWidth - 2 * rem, (window.innerHeight - 8 * rem) * 16 / 9));
+        let width = w0;
+        try { grip.setPointerCapture(pointer); } catch (err) { /* a synthetic pointer */ }
+        layer.getAnimations().forEach((a) => a.cancel());
+        layer.classList.add('is-resizing');
+        const move = (e) => {
+            width = Math.max(least, Math.min(most(), w0 + way * (e.clientX - x0)));
+            layer.style.setProperty('--music-film-width', width + 'px');
+            if (e.cancelable) e.preventDefault();
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+            layer.classList.remove('is-resizing');
+            if (Math.abs(width - w0) > 1) filmWidth(layer, width);
+        };
+        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    }, true);
     // Floating, it is carried by its strip (not by its buttons) and let go, it glides to the corner nearest - as the
     // bubble does. The frame under it takes no pointer meanwhile: a player's frame would keep the move for itself.
     document.addEventListener('pointerdown', (event) => {
@@ -383,7 +424,12 @@
         const shown = () => layer.classList.add('is-loaded');
         if (el instanceof HTMLIFrameElement) { el.addEventListener('load', shown, { once: true }); setTimeout(shown, 2500); } else shown();
         frame.append(el);
-        layer.append(strip, frame);
+        // Floating, its free side resizes it.
+        const grip = document.createElement('span');
+        grip.className = 'music-film-resize';
+        grip.setAttribute('data-music-film-resize', '');
+        grip.setAttribute('aria-hidden', 'true');
+        layer.append(strip, frame, grip);
         stage = { box, card, layer, mode: 'dock', observer: null, sizer: null };
         filmPlace();
         document.body.append(layer);
@@ -752,9 +798,21 @@
     /** The platform's player of the current record, in the sheet - wherever the visitor is. */
     function fetched(url) {
         const known = fullCache.get(url);
-        return known ? Promise.resolve(known) : fetch(url, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((json) => { fullCache.set(url, json); return json; });
+        if (known) return Promise.resolve(known);
+        // Asked twice before it answers (a track started, then the sheet opened): one request.
+        if (!fetched.pending.has(url)) {
+            fetched.pending.set(url, fetch(url, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+                .then((json) => { fullCache.set(url, json); return json; })
+                .finally(() => fetched.pending.delete(url)));
+        }
+        return fetched.pending.get(url);
     }
-    /** What the sheet says about the record that plays: asked for when the sheet opens, once per record. */
+    fetched.pending = new Map();
+    /**
+     * What the sheet says about the record that plays: asked for as soon as the record plays, shown when the sheet
+     * opens - it opened empty and filled a moment later, the request only leaving then.
+     */
     let aboutOf = null;
     function about() {
         const b = bar(), box = b && $('[data-music-about]', b);
@@ -762,7 +820,11 @@
         const url = current.about || current.full;
         if (!url) { box.hidden = true; box.replaceChildren(); aboutOf = null; return; }
         if (aboutOf === url) return;
-        if (!expanded) { if (aboutOf && aboutOf !== url) { box.hidden = true; box.replaceChildren(); aboutOf = null; } return; }
+        if (!expanded) {
+            if (aboutOf && aboutOf !== url) { box.hidden = true; box.replaceChildren(); aboutOf = null; }
+            fetched(url).catch(() => {});
+            return;
+        }
         aboutOf = url;
         fetched(url).then((json) => {
             if (aboutOf !== url) return;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.1 - unreleased
+
+- The floating film is resized by its free side, the one away from the corner it is held in (`.music-film-resize`, a
+  short line in its middle on hover): that corner stays put, the film keeps its proportions, between 15rem and what
+  the window holds; the width is kept for the next films (localStorage `music-film-width`, `--music-film-width`). An
+  edge rather than a corner grip: a platform's player keeps its controls in the corners.
+- What the sheet says about a record is asked for as soon as the record plays, not when the sheet opens: it opened
+  empty and filled a moment later. Shown with a short fade; two askings before the answer make one request.
+
 ## 3.1.0
 
 - A platform's film asks for the platforms' players where it is: the first play, while they are off, lays a notice over
