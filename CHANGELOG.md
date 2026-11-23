@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.1.1 - unreleased
+## 3.1.1
 
 - The floating film is resized by its free side, the one away from the corner it is held in (`.music-film-resize`, a
   short line in its middle on hover): that corner stays put, the film keeps its proportions, between 15rem and what
