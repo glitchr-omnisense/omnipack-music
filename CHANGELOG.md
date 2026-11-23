@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.1.0 - unreleased
+## 3.1.0
 
 - A platform's film asks for the platforms' players where it is: the first play, while they are off, lays a notice over
   its poster - who plays it, that its player sets its own cookies - with **Play**, which turns them on
