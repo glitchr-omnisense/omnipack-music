@@ -23,7 +23,7 @@
 <div class="music-lookup">
     {% if not available %}<div class="alert alert-warning">{{ '@music.admin.lookup.unavailable'|trans }}</div>{% endif %}
     <form method="post" class="card">
-        <input type="hidden" name="_token" value="{{ csrf_token(admin_action_token_id('lookup')) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(crud_action_token_id('lookup')) }}">
         <label>{{ '@music.admin.lookup.reference'|trans }}
             <input class="form-control" name="reference" value="{{ reference }}" required autofocus placeholder="https://music.apple.com/de/album/… · 4260085533930">
         </label>

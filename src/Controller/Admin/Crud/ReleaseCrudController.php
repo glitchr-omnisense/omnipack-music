@@ -2,7 +2,6 @@
 
 namespace Base\Music\Controller\Admin\Crud;
 
-use Base\Admin\Attribute\AdminAction;
 use Base\Admin\Config\Action;
 use Base\Admin\Config\Actions;
 use Base\Admin\Controller\AbstractCrudController;
@@ -24,16 +23,7 @@ use Base\Music\Entity\Release;
 use Base\Music\Enum\ReleaseType;
 use Base\Music\Form\LinksType;
 use Base\Music\Form\TrackType;
-use Base\Music\Service\ImportReport;
-use Base\Music\Service\Importer;
-use Base\Music\Service\Peaks;
-use Omnisong\Exception\OmnisongException;
-use Omnisong\Exception\UnavailableException;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Translation\TranslatableMessage;
-use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * The discography in the back office: a record's label and number, its
@@ -45,16 +35,6 @@ use Symfony\Contracts\Service\Attribute\Required;
  */
 class ReleaseCrudController extends AbstractCrudController
 {
-    private Importer $importer;
-    private Peaks $peaks;
-
-    #[Required]
-    public function setMusicServices(Importer $importer, Peaks $peaks): void
-    {
-        $this->importer = $importer;
-        $this->peaks = $peaks;
-    }
-
     public static function getEntityFqcn(): string
     {
         return Release::class;
@@ -116,78 +96,6 @@ class ReleaseCrudController extends AbstractCrudController
         return $actions;
     }
 
-    /** What the catalogues know of this record, into its empty fields. */
-    #[AdminAction('/{entityId}/complete')]
-    public function complete(string $entityId): Response
-    {
-        /** @var Release $release */
-        $release = $this->findEntity($entityId);
-        try {
-            $report = $this->importer->complete($release);
-            $this->unitOfWork->flush();
-            $this->flashReport($report);
-        } catch (\InvalidArgumentException) {
-            $this->addFlash('warning', new TranslatableMessage('admin.release.flash.no_reference', [], 'music'));
-        } catch (UnavailableException) {
-            $this->addFlash('warning', new TranslatableMessage('admin.release.flash.unavailable', [], 'music'));
-        } catch (OmnisongException|\LogicException $e) {
-            $this->addFlash('danger', $e->getMessage());
-        }
-
-        return $this->redirectToRecord($release);
-    }
-
-    /** The waveforms of this record's excerpts, with ffmpeg. */
-    #[AdminAction('/{entityId}/peaks')]
-    public function peaks(string $entityId): Response
-    {
-        /** @var Release $release */
-        $release = $this->findEntity($entityId);
-        if (!$this->peaks->isAvailable()) {
-            $this->addFlash('warning', new TranslatableMessage('admin.release.flash.no_ffmpeg', [], 'music'));
-
-            return $this->redirectToRecord($release);
-        }
-        $done = 0;
-        foreach ($release->getTracks() as $track) {
-            $done += $this->peaks->compute($track) ? 1 : 0;
-        }
-        $this->unitOfWork->flush();
-        $this->addFlash('success', new TranslatableMessage('admin.release.flash.peaks', ['count' => $done], 'music'));
-
-        return $this->redirectToRecord($release);
-    }
-
-    /** One URL (any platform) or one UPC: the record it names, made or completed. */
-    #[AdminAction('/lookup', methods: ['GET', 'POST'])]
-    public function lookup(Request $request): Response
-    {
-        $value = trim($request->request->getString('reference'));
-        if ($request->isMethod('POST') && '' !== $value) {
-            try {
-                $release = $this->importer->import($this->importer->reference($value), $report);
-                if (null !== $release) {
-                    $this->unitOfWork->flush();
-                    $this->flashReport($report);
-
-                    return $this->redirectToRecord($release, Action::EDIT);
-                }
-                $this->addFlash('warning', new TranslatableMessage($report?->isUnavailable() ? 'admin.release.flash.unavailable' : 'admin.release.flash.not_found', ['reference' => $value], 'music'));
-            } catch (\InvalidArgumentException $e) {
-                $this->addFlash('warning', new TranslatableMessage('admin.release.flash.bad_reference', ['reference' => $value], 'music'));
-            } catch (UnavailableException) {
-                $this->addFlash('warning', new TranslatableMessage('admin.release.flash.unavailable', [], 'music'));
-            } catch (OmnisongException|\LogicException $e) {
-                $this->addFlash('danger', $e->getMessage());
-            }
-        }
-
-        return $this->renderCrud('@Music/admin/release/lookup.html.twig', [
-            'reference' => $value,
-            'available' => $this->importer->isAvailable(),
-        ]);
-    }
-
     public function createEntity(string $entityFqcn): object
     {
         $release = new Release();
@@ -197,29 +105,5 @@ class ReleaseCrudController extends AbstractCrudController
         }
 
         return $release;
-    }
-
-    private function flashReport(?ImportReport $report): void
-    {
-        if (null === $report) {
-            return;
-        }
-        if ($report->changedSomething()) {
-            $this->addFlash('success', new TranslatableMessage('admin.release.flash.completed', [
-                'fields' => \count($report->filled),
-                'created' => $report->tracksCreated,
-                'updated' => $report->tracksUpdated,
-            ], 'music'));
-        } else {
-            $this->addFlash('info', new TranslatableMessage($report->found ? 'admin.release.flash.nothing_new' : 'admin.release.flash.not_found_here', [], 'music'));
-        }
-        if ($report->incomplete) {
-            $this->addFlash('warning', new TranslatableMessage('admin.release.flash.incomplete', ['catalogues' => implode(', ', $report->incomplete)], 'music'));
-        }
-    }
-
-    private function redirectToRecord(Release $release, string $action = Action::DETAIL): Response
-    {
-        return $this->redirect($this->adminUrlGenerator->setController(static::class)->setAction($action)->setEntityId($this->fieldValueResolver->entityIdentifier($release))->generateUrl());
     }
 }

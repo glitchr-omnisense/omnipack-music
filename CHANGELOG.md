@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The releases' actions are pages of their own (omnipack/admin 2.2's `#[CrudAction]`, required):
+  `Controller\Admin\Release\Lookup`, `Complete` (with the importer), `Peaks` (with `Service\Peaks`), their flashes and
+  way back in `ReportsImport`. `ReleaseCrudController::setMusicServices()` is gone. Routes, addresses, tokens and
+  permissions unchanged.
+
 ## 3.1.0
 
 Doctrine is the site's choice: the bundle requires no Doctrine package and runs on omnibridge/eloquent as on
