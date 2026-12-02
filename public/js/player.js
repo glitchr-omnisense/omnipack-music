@@ -134,8 +134,9 @@
         if (track.kind === 'embed' || !track.src) { openEmbed(track.release); return; }
         graph();
         if (context && context.state === 'suspended') context.resume();
-        // One thing sounds at a time: a film playing for good goes, a film of the page that sounds pauses.
-        if (film && !film.preview) filmClose();
+        // One thing sounds at a time: a film playing for good pauses where it is (docked or floating), as does a film of
+        // the page that sounds.
+        filmPause();
         document.querySelectorAll('video').forEach((v) => { if (!v.muted && !v.paused) v.pause(); });
         // A preview asked for again: the platform's player, if it was open, gives way.
         leaveFull();
@@ -187,15 +188,22 @@
     let film = null, filmTimer = 0;
     const filmAllowed = (kind) => { if (kind === 'file') return true; try { return sessionStorage.getItem('music-film-' + kind) === '1'; } catch (e) { return false; } };
     function filmOpen(box, preview) {
-        if (film && film.box === box && film.preview === preview) return;
-        // A platform's film: only with the visitor's yes - asked on a click, never on a hover.
-        if ((box.dataset.kind || 'file') !== 'file' && !consented()) {
-            if (!preview) withConsent(() => filmOpen(box, false));
+        if (film && film.box === box && film.preview === preview) {
+            // Its poster clicked while it floats: back to its place.
+            if (!preview && stage && stage.box === box && stage.mode === 'float') box.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' });
             return;
         }
+        // A platform's film: only with the visitor's yes - asked on a click, never on a hover.
+        if ((box.dataset.kind || 'file') !== 'file' && !consented()) {
+            if (!preview) filmAsk(box);
+            return;
+        }
+        filmAskClose(box);
         // A file already playing silently goes on, with its sound: no second load.
+        let staged = null;
         if (film && film.box === box && film.el instanceof HTMLVideoElement && !preview) {
             film.preview = false; film.el.muted = false; film.el.controls = true; film.el.loop = false;
+            staged = film.el;
         } else {
             filmClose();
             const kind = box.dataset.kind || 'file';
@@ -207,14 +215,21 @@
                 el.play().catch(() => {});
             } else {
                 let src = box.dataset.src || '';
-                try { const url = new URL(src); url.searchParams.set('autoplay', '1'); url.searchParams.set('playsinline', '1'); if (preview) { url.searchParams.set(kind === 'vimeo' ? 'muted' : 'mute', '1'); url.searchParams.set('controls', '0'); } src = url.href; } catch (e) { return; }
+                try {
+                    const url = new URL(src); url.searchParams.set('autoplay', '1'); url.searchParams.set('playsinline', '1');
+                    if (preview) { url.searchParams.set(kind === 'vimeo' ? 'muted' : 'mute', '1'); url.searchParams.set('controls', '0'); }
+                    // Played for good, YouTube's player takes commands and tells its state (filmPause, filmHeard); Vimeo's always does.
+                    else if (kind === 'youtube') { url.searchParams.set('enablejsapi', '1'); url.searchParams.set('origin', location.origin); }
+                    src = url.href;
+                } catch (e) { return; }
                 el = document.createElement('iframe');
                 el.title = box.dataset.title || '';
                 el.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
                 el.allowFullscreen = true;
                 el.src = src;
+                if (!preview) el.addEventListener('load', () => filmSay(el, kind, 'listen'));
             }
-            box.append(el);
+            if (preview) box.append(el); else staged = el;
             film = { box, el, preview };
         }
         box.classList.add('is-playing');
@@ -224,12 +239,315 @@
         if (!preview) {
             try { sessionStorage.setItem('music-film-' + (box.dataset.kind || 'file'), '1'); } catch (e) { /* no storage: no preview later */ }
             audio.pause();
+            if (staged) filmStage(box, staged);
             emit('film', { title: box.dataset.title || '' });
         }
     }
+
+    /*
+     * A film playing for good takes the room it needs and stays while the visitor reads on. Its frame lives in a layer
+     * of its own at the root of the page (never in the part a navigation replaces: a frame moved in the page loads
+     * again): laid over its poster while that is in sight - the card spanning the row of its grid -, floating in a
+     * corner once the poster is scrolled away or the page changes, above the navigation's curtain. Every move between
+     * the two is one animation from where it was to where it goes. Its cross ends it; its return button scrolls back
+     * to its poster, where it lands again.
+     */
+    let stage = null;   // {box, card, layer, mode: 'dock' | 'float', observer, sizer}
+    const smooth = (change) => {
+        if (!reduced.matches && typeof document.startViewTransition === 'function') {
+            const root = document.documentElement;
+            try {
+                root.classList.add('music-film-moving');
+                document.startViewTransition(change).finished.finally(() => root.classList.remove('music-film-moving'));
+                return;
+            } catch (e) { root.classList.remove('music-film-moving'); /* run it at once */ }
+        }
+        change();
+    };
+    // From where it was to where it is: the layer is moved at once, then drawn back and let go.
+    function flip(layer, change) {
+        const before = layer.isConnected ? layer.getBoundingClientRect() : null;
+        change();
+        if (!before || !before.width || reduced.matches || typeof layer.animate !== 'function') return;
+        const after = layer.getBoundingClientRect();
+        if (!after.width || !after.height) return;
+        const dx = before.left - after.left, dy = before.top - after.top, sx = before.width / after.width, sy = before.height / after.height;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < .01 && Math.abs(sy - 1) < .01) return;
+        layer.animate([
+            { transformOrigin: '0 0', transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' },
+            { transformOrigin: '0 0', transform: 'none' }
+        ], { duration: 440, easing: 'cubic-bezier(.2, .8, .25, 1)' });
+    }
+    // Over its poster: the page's coordinates, so it scrolls with the page as the poster does.
+    function filmPlace() {
+        if (!stage || stage.mode !== 'dock' || !stage.box.isConnected) return;
+        const r = stage.box.getBoundingClientRect();
+        const origin = (getComputedStyle(document.body).position !== 'static' ? document.body : document.documentElement).getBoundingClientRect();
+        Object.assign(stage.layer.style, { top: (r.top - origin.top) + 'px', left: (r.left - origin.left) + 'px', width: r.width + 'px', height: r.height + 'px' });
+    }
+    // Above the music's bar or bubble, whichever stands at the foot of the screen.
+    function footing() {
+        let bottom = 24;
+        [bar(), mini()].forEach((el) => {
+            if (!el || el.hidden) return;
+            const r = el.getBoundingClientRect();
+            if (r.height && r.top < innerHeight) bottom = Math.max(bottom, innerHeight - r.top + 12);
+        });
+        return bottom;
+    }
+    function filmMode(mode) {
+        if (!stage || stage.mode === mode) return;
+        if (mode === 'dock' && !stage.box.isConnected) return;
+        const { layer } = stage;
+        flip(layer, () => {
+            stage.mode = mode;
+            layer.classList.toggle('is-floating', mode === 'float');
+            if (mode === 'float') {
+                layer.style.top = layer.style.left = layer.style.width = layer.style.height = '';
+                layer.style.setProperty('--music-film-bottom', footing() + 'px');
+                filmCorner(layer);
+            } else {
+                filmPlace();
+            }
+            const back = $('[data-music-film-return]', layer);
+            if (back) back.hidden = mode !== 'float' || !stage.box.isConnected;
+        });
+    }
+    // The corner it floats in: bottom right at first, then the one it was last carried to (kept for the next films).
+    function filmCorner(layer, set) {
+        if (set) { try { localStorage.setItem('music-film-corner', set); } catch (e) { /* no storage */ } }
+        let kept = set; try { kept = kept || localStorage.getItem('music-film-corner'); } catch (e) { /* no storage */ }
+        layer.dataset.corner = /^[bt][lr]$/.test(kept || '') ? kept : 'br';
+        filmWidth(layer);
+    }
+    // Its width, as it was last resized (kept for the next films); none, the stylesheet's.
+    function filmWidth(layer, set) {
+        if (set) { try { localStorage.setItem('music-film-width', String(Math.round(set))); } catch (e) { /* no storage */ } }
+        let kept = set; try { kept = kept || Number(localStorage.getItem('music-film-width')); } catch (e) { /* no storage */ }
+        if (kept > 0) layer.style.setProperty('--music-film-width', Math.round(kept) + 'px');
+        else layer.style.removeProperty('--music-film-width');
+    }
+    /*
+     * Floating, it is resized by its free side, the one away from the corner it is held in: that corner stays put,
+     * the film grows or shrinks from it, keeping its proportions. Between 15rem and
+     * what the window holds; the width is kept for the next films.
+     */
+    document.addEventListener('pointerdown', (event) => {
+        const t = event.target instanceof Element ? event.target : null, grip = t && t.closest('[data-music-film-resize]');
+        const layer = grip && grip.closest('.music-film-layer.is-floating');
+        if (!layer || event.button > 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const x0 = event.clientX, w0 = layer.getBoundingClientRect().width, pointer = event.pointerId;
+        // Held on the right, its free side is the left one: moving left grows it.
+        const way = (layer.dataset.corner || 'br').endsWith('r') ? -1 : 1;
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const least = 15 * rem;
+        const most = () => Math.max(least, Math.min(window.innerWidth - 2 * rem, (window.innerHeight - 8 * rem) * 16 / 9));
+        let width = w0;
+        try { grip.setPointerCapture(pointer); } catch (err) { /* a synthetic pointer */ }
+        layer.getAnimations().forEach((a) => a.cancel());
+        layer.classList.add('is-resizing');
+        const move = (e) => {
+            width = Math.max(least, Math.min(most(), w0 + way * (e.clientX - x0)));
+            layer.style.setProperty('--music-film-width', width + 'px');
+            if (e.cancelable) e.preventDefault();
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+            layer.classList.remove('is-resizing');
+            if (Math.abs(width - w0) > 1) filmWidth(layer, width);
+        };
+        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    }, true);
+    // Floating, it is carried by its strip (not by its buttons) and let go, it glides to the corner nearest - as the
+    // bubble does. The frame under it takes no pointer meanwhile: a player's frame would keep the move for itself.
+    document.addEventListener('pointerdown', (event) => {
+        const t = event.target instanceof Element ? event.target : null, strip = t && t.closest('.music-film-strip');
+        const layer = strip && strip.closest('.music-film-layer.is-floating');
+        if (!layer || t.closest('button') || event.button > 0) return;
+        const box = layer.getBoundingClientRect(), dx = event.clientX - box.left, dy = event.clientY - box.top, x0 = event.clientX, y0 = event.clientY, pointer = event.pointerId;
+        let moved = false;
+        if (event.pointerType === 'mouse') event.preventDefault();
+        const move = (e) => {
+            if (!moved) {
+                if (Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return;
+                moved = true;
+                try { strip.setPointerCapture(pointer); } catch (err) { /* a synthetic pointer */ }
+                layer.getAnimations().forEach((a) => a.cancel());
+                layer.classList.add('is-carried');
+                Object.assign(layer.style, { right: 'auto', bottom: 'auto' });
+            }
+            const x = Math.max(4, Math.min(window.innerWidth - box.width - 4, e.clientX - dx)), y = Math.max(4, Math.min(window.innerHeight - box.height - 4, e.clientY - dy));
+            layer.style.left = x + 'px'; layer.style.top = y + 'px';
+            if (e.cancelable) e.preventDefault();
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+            if (!moved) return;
+            const from = layer.getBoundingClientRect(), cx = from.left + from.width / 2, cy = from.top + from.height / 2;
+            flip(layer, () => {
+                layer.classList.remove('is-carried');
+                ['left', 'top', 'right', 'bottom'].forEach((side) => { layer.style[side] = ''; });
+                layer.style.setProperty('--music-film-bottom', footing() + 'px');
+                filmCorner(layer, (cy < window.innerHeight / 2 ? 't' : 'b') + (cx < window.innerWidth / 2 ? 'l' : 'r'));
+            });
+        };
+        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+    function filmButtonFrom(box, name, icon) {
+        const own = $('[data-music-film-' + name + ']', box);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'music-film-' + name;
+        b.setAttribute('data-music-film-' + name, '');
+        const label = own ? own.getAttribute('aria-label') : '';
+        if (label) { b.setAttribute('aria-label', label); b.title = label; }
+        b.innerHTML = '<i class="fa-solid ' + icon + '" aria-hidden="true"></i>';
+        return b;
+    }
+    function filmStage(box, el) {
+        filmUnstage(true);
+        const card = box.closest('.music-video-card');
+        const layer = document.createElement('div');
+        layer.className = 'music-film-layer';
+        const strip = document.createElement('div');
+        strip.className = 'music-film-strip';
+        const title = document.createElement('span');
+        title.textContent = box.dataset.title || '';
+        const back = filmButtonFrom(box, 'return', 'fa-arrow-turn-up');
+        back.hidden = true;
+        strip.append(title, back, filmButtonFrom(box, 'close', 'fa-xmark'));
+        const frame = document.createElement('div');
+        frame.className = 'music-film-frame';
+        // Its poster shows through until the platform's player has drawn itself.
+        const shown = () => layer.classList.add('is-loaded');
+        if (el instanceof HTMLIFrameElement) { el.addEventListener('load', shown, { once: true }); setTimeout(shown, 2500); } else shown();
+        frame.append(el);
+        // Floating, its free side resizes it.
+        const grip = document.createElement('span');
+        grip.className = 'music-film-resize';
+        grip.setAttribute('data-music-film-resize', '');
+        grip.setAttribute('aria-hidden', 'true');
+        layer.append(strip, frame, grip);
+        stage = { box, card, layer, mode: 'dock', observer: null, sizer: null };
+        filmPlace();
+        document.body.append(layer);
+        if (el instanceof HTMLVideoElement) el.play().catch(() => {});
+        // The card spans its row; the film grows there from its poster's size.
+        if (card && card.parentElement && card.parentElement.classList.contains('music-video-grid')) {
+            flip(layer, () => { card.classList.add('is-wide'); filmPlace(); });
+            setTimeout(() => { if (stage && stage.box === box && stage.mode === 'dock') box.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' }); }, 460);
+        }
+        if ('ResizeObserver' in window) { stage.sizer = new ResizeObserver(() => filmPlace()); stage.sizer.observe(box); }
+        if ('IntersectionObserver' in window) {
+            stage.observer = new IntersectionObserver((entries) => {
+                const entry = entries[entries.length - 1];
+                if (!stage || stage.box !== box) return;
+                // Less than a third of its poster in sight: it floats; back in sight, it lands there.
+                filmMode(entry.isIntersecting && entry.intersectionRatio >= .35 ? 'dock' : 'float');
+            }, { threshold: [0, .35, .7] });
+            stage.observer.observe(box);
+        }
+    }
+    // The page changes: the film floats over the curtain and goes on; its poster is gone with the page.
+    function filmLeave() {
+        if (!stage) return;
+        if (stage.observer) { stage.observer.disconnect(); stage.observer = null; }
+        if (stage.sizer) { stage.sizer.disconnect(); stage.sizer = null; }
+        filmMode('float');
+        const back = $('[data-music-film-return]', stage.layer);
+        if (back) back.hidden = true;
+    }
+    window.addEventListener('resize', () => { if (stage) { if (stage.mode === 'dock') filmPlace(); else stage.layer.style.setProperty('--music-film-bottom', footing() + 'px'); } });
+    window.addEventListener('transparent:pre-active', filmLeave);
+    function filmUnstage(quiet) {
+        if (!stage) return;
+        const { card, layer, observer, sizer } = stage;
+        stage = null;
+        if (observer) observer.disconnect();
+        if (sizer) sizer.disconnect();
+        layer.remove();
+        if (card && card.classList.contains('is-wide')) {
+            if (!quiet && card.isConnected) smooth(() => card.classList.remove('is-wide')); else card.classList.remove('is-wide');
+        }
+    }
+
+    /*
+     * The yes for a platform's film, asked where it is wanted: a notice over its poster says who plays it and that
+     * its player sets cookies; "Play" turns the platforms' players on (Consent.grant) and plays, the other button
+     * opens the cookie panel. Without that notice in the page, or a consent without grant(), the panel opens.
+     */
+    function filmAsk(box) {
+        const template = $('template[data-music-film-consent]', box);
+        const c = window.Consent;
+        if (!template || !c || typeof c.grant !== 'function') { withConsent(() => filmOpen(box, false)); return; }
+        let notice = $('.music-poster-consent', box);
+        if (!notice) {
+            notice = template.content.firstElementChild.cloneNode(true);
+            box.append(notice);
+        }
+        box.classList.add('is-asking');
+        const cross = $('[data-music-film-close]', box);
+        if (cross) cross.hidden = false;
+        const play = $('[data-music-film-allow]', notice);
+        if (play) play.focus({ preventScroll: true });
+    }
+    function filmAskClose(box) {
+        const notice = box && $('.music-poster-consent', box);
+        if (!notice) return;
+        box.classList.remove('is-asking');
+        notice.remove();
+        const cross = $('[data-music-film-close]', box);
+        if (cross && !(film && film.box === box && !film.preview)) cross.hidden = true;
+    }
+    function filmAllow(box) {
+        const c = window.Consent;
+        if (!(c && typeof c.grant === 'function' && c.grant(CONSENT))) { withConsent(() => filmOpen(box, false)); return; }
+        filmOpen(box, false);
+    }
+
+    /*
+     * A platform's player spoken to through its frame (postMessage): YouTube's IFrame API, Vimeo's player API.
+     * 'listen' asks it to tell its state (filmHeard reads it), 'pause' pauses it.
+     */
+    function filmSay(el, kind, what) {
+        let to = '*';
+        try { to = new URL(el.src).origin; } catch (e) { /* the frame's own address */ }
+        const message = kind === 'vimeo'
+            ? (what === 'pause' ? { method: 'pause' } : { method: 'addEventListener', value: 'play' })
+            : (what === 'pause' ? { event: 'command', func: 'pauseVideo', args: [] } : { event: 'listening', id: 'music-film', channel: 'widget' });
+        try { el.contentWindow.postMessage(JSON.stringify(message), to); } catch (e) { /* the frame is gone */ }
+    }
+    // The music starts: the film playing for good pauses, staying where it is - the visitor goes back to it with its own play.
+    let filmPausedAt = 0;
+    function filmPause() {
+        if (!film || film.preview) return;
+        const { el, box } = film;
+        filmPausedAt = Date.now();
+        if (el instanceof HTMLVideoElement) { el.pause(); return; }
+        if (el instanceof HTMLIFrameElement) filmSay(el, box.dataset.kind || 'youtube', 'pause');
+    }
+    // And the other way round: the film played again from its own player pauses the music (a <video> says it by its
+    // play event, below; a platform's player by a message).
+    function filmHeard(event) {
+        if (!film || film.preview || !(film.el instanceof HTMLIFrameElement) || event.source !== film.el.contentWindow) return;
+        let data = event.data;
+        if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
+        if (!data || typeof data !== 'object') return;
+        const playing = data.event === 'play' // Vimeo
+            || (data.event === 'onStateChange' && data.info === 1) // YouTube: 1 is playing
+            || (data.event === 'infoDelivery' && data.info && data.info.playerState === 1);
+        // (Not the report of a play still under way when it was told to pause.)
+        if (playing && !audio.paused && Date.now() - filmPausedAt > 1000) audio.pause();
+    }
+    window.addEventListener('message', filmHeard);
+
     function filmClose() {
         clearTimeout(filmTimer);
+        document.querySelectorAll('[data-music-film].is-asking').forEach(filmAskClose);
         if (!film) return;
+        if (!film.preview) filmUnstage();
         const { box, el } = film;
         film = null;
         if (el instanceof HTMLVideoElement) el.pause();
@@ -480,9 +798,21 @@
     /** The platform's player of the current record, in the sheet - wherever the visitor is. */
     function fetched(url) {
         const known = fullCache.get(url);
-        return known ? Promise.resolve(known) : fetch(url, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((json) => { fullCache.set(url, json); return json; });
+        if (known) return Promise.resolve(known);
+        // Asked twice before it answers (a track started, then the sheet opened): one request.
+        if (!fetched.pending.has(url)) {
+            fetched.pending.set(url, fetch(url, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+                .then((json) => { fullCache.set(url, json); return json; })
+                .finally(() => fetched.pending.delete(url)));
+        }
+        return fetched.pending.get(url);
     }
-    /** What the sheet says about the record that plays: asked for when the sheet opens, once per record. */
+    fetched.pending = new Map();
+    /**
+     * What the sheet says about the record that plays: asked for as soon as the record plays, shown when the sheet
+     * opens - it opened empty and filled a moment later, the request only leaving then.
+     */
     let aboutOf = null;
     function about() {
         const b = bar(), box = b && $('[data-music-about]', b);
@@ -490,7 +820,11 @@
         const url = current.about || current.full;
         if (!url) { box.hidden = true; box.replaceChildren(); aboutOf = null; return; }
         if (aboutOf === url) return;
-        if (!expanded) { if (aboutOf && aboutOf !== url) { box.hidden = true; box.replaceChildren(); aboutOf = null; } return; }
+        if (!expanded) {
+            if (aboutOf && aboutOf !== url) { box.hidden = true; box.replaceChildren(); aboutOf = null; }
+            fetched(url).catch(() => {});
+            return;
+        }
         aboutOf = url;
         fetched(url).then((json) => {
             if (aboutOf !== url) return;
@@ -536,7 +870,9 @@
         } catch (e) { /* no storage: nothing is kept */ }
     }
     function resync() {
-        if (film && !film.box.isConnected) film = null;
+        // A film playing for good outlives its page (its layer is the page's root's); a preview goes with it.
+        if (film && !film.box.isConnected && !(stage && film.el.isConnected)) film = null;
+        if (stage && !stage.box.isConnected) filmLeave();
         if (!current) return;
         // A new page is read first: the player steps aside, in its bubble (not while a platform's player is open in its sheet).
         if (!fullMode && !tucked) { tucked = true; expanded = false; emit('tuck', publicTrack()); }
@@ -761,7 +1097,13 @@
         if (embedButton) { event.preventDefault(); audio.pause(); build(embedButton.closest('[data-music-embed]')); return; }
         const filmButton = t.closest('[data-music-film-play]');
         if (filmButton) { event.preventDefault(); filmOpen(filmButton.closest('[data-music-film]'), false); return; }
+        const allowButton = t.closest('[data-music-film-allow]');
+        if (allowButton) { event.preventDefault(); filmAllow(allowButton.closest('[data-music-film]')); return; }
+        const settingsButton = t.closest('[data-music-film-settings]');
+        if (settingsButton) { event.preventDefault(); const box = settingsButton.closest('[data-music-film]'); withConsent(() => filmOpen(box, false)); return; }
         if (t.closest('[data-music-film-close]')) { event.preventDefault(); filmClose(); return; }
+        const returnButton = t.closest('[data-music-film-return]');
+        if (returnButton) { event.preventDefault(); if (stage && stage.box.isConnected) stage.box.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' }); return; }
         const b = bar();
         // The handle, while the bar is away: bring it back, or play/pause from there.
         const m = mini();
@@ -908,6 +1250,16 @@
     if (document.readyState === 'complete') declareConsent(); else window.addEventListener('load', declareConsent, { once: true });
     document.addEventListener('input', (event) => {
         if (event.target instanceof Element && event.target.matches('#music-player [data-music-seek]')) seek(event.target.value / 1000 * audio.duration);
+    });
+    // Escape in a film's notice: the notice goes, the focus back on the film's button.
+    document.addEventListener('keydown', (event) => {
+        const t = event.target;
+        if (event.key !== 'Escape' || !(t instanceof Element) || !t.closest('.music-poster-consent')) return;
+        event.preventDefault();
+        const box = t.closest('[data-music-film]');
+        filmAskClose(box);
+        const play = $('[data-music-film-play]', box);
+        if (play) play.focus();
     });
     document.addEventListener('keydown', (event) => {
         if (!current || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
